@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- ▼ 公開前にここを自分の名前・説明に書き換えてください -->
+  <title>TOMOYA YOKOHORI | 動画編集ポートフォリオ</title>
+  <meta name="description" content="YouTube・ショート動画の編集を承ります。制作実績・料金・ご依頼方法をまとめたポートフォリオです。" />
+  <meta property="og:title" content="TOMOYA YOKOHORI | 動画編集ポートフォリオ" />
+  <meta property="og:description" content="YouTube・ショート動画の編集を承ります。" />
+  <meta property="og:type" content="website" />
+  <!-- <meta property="og:image" content="https://あなたのドメイン/assets/ogp.jpg" /> -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#0b0b0d" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b0b0d'/><circle cx='16' cy='16' r='7' fill='%23ff4d2e'/></svg>" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ===== Header ===== -->
+  <header class="header" id="header">
+    <div class="container header__inner">
+      <a href="#top" class="logo"><span class="rec-dot"></span><span data-bind="name"></span></a>
+      <nav class="nav" id="nav" aria-label="メインメニュー">
+        <a href="#works">Works</a>
+        <a href="#service">Service</a>
+        <a href="#flow">Flow</a>
+        <a href="#about">About</a>
+        <a href="#faq">FAQ</a>
+        <a href="#contact" class="nav__cta">お問い合わせ</a>
+      </nav>
+      <button class="menu-btn" id="menuBtn" aria-label="メニューを開く" aria-expanded="false" aria-controls="nav">
+        <span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ===== Hero ===== -->
+    <section class="hero">
+      <div class="container hero__inner">
+        <h1 class="hero__title" data-bind="catchCopy"></h1>
+        <p class="hero__lead" data-bind="lead"></p>
+        <div class="hero__actions">
+          <a href="#works" class="btn btn--primary">制作実績を見る</a>
+          <a href="#contact" class="btn btn--ghost">DMで相談する</a>
+          <button class="btn btn--play" id="reelBtn" hidden>
+            <span class="play-icon" aria-hidden="true"></span>Showreel
+          </button>
+        </div>
+        <ul class="stats" id="stats"></ul>
+      </div>
+
+      <!-- 編集ソフトのタイムライン風デコレーション -->
+      <div class="timeline" aria-hidden="true">
+        <div class="timeline__track">
+          <i style="--w:18%"></i><i style="--w:9%"></i><i style="--w:24%"></i><i style="--w:12%"></i><i style="--w:20%"></i><i style="--w:14%"></i>
+        </div>
+        <div class="timeline__track timeline__track--audio">
+          <i style="--w:30%"></i><i style="--w:22%"></i><i style="--w:35%"></i>
+        </div>
+        <div class="timeline__playhead"></div>
+      </div>
+    </section>
+
+    <!-- ===== Works ===== -->
+    <section class="section" id="works">
+      <div class="container">
+        <div class="section__head">
+          <p class="section__label">01 / Works</p>
+          <h2 class="section__title">制作実績</h2>
+          <p class="section__desc">カードをクリックすると動画をご覧いただけます。</p>
+        </div>
+        <div class="filters" id="filters" role="tablist" aria-label="カテゴリで絞り込み"></div>
+        <div class="works" id="worksGrid"></div>
+      </div>
+    </section>
+
+    <!-- ===== Service ===== -->
+    <section class="section section--alt" id="service">
+      <div class="container">
+        <div class="section__head">
+          <p class="section__label">02 / Service</p>
+          <h2 class="section__title">料金プラン</h2>
+        </div>
+        <div class="plans" id="plans"></div>
+        <p class="note" id="serviceNote"></p>
+      </div>
+    </section>
+
+    <!-- ===== Voice ===== -->
+    <section class="section" id="voice">
+      <div class="container">
+        <div class="section__head">
+          <p class="section__label">03 / Voice</p>
+          <h2 class="section__title">お客様の声</h2>
+        </div>
+        <div class="voices" id="voices"></div>
+      </div>
+    </section>
+
+    <!-- ===== Flow ===== -->
+    <section class="section section--alt" id="flow">
+      <div class="container">
+        <div class="section__head">
+          <p class="section__label">04 / Flow</p>
+          <h2 class="section__title">ご依頼の流れ</h2>
+        </div>
+        <ol class="flow" id="flowList"></ol>
+      </div>
+    </section>
+
+    <!-- ===== About ===== -->
+    <section class="section" id="about">
+      <div class="container about">
+        <div class="about__avatar" id="avatar"></div>
+        <div>
+          <p class="section__label">05 / About</p>
+          <h2 class="section__title"><span data-bind="name"></span></h2>
+          <p class="about__role" data-bind="role"></p>
+          <p class="about__bio" data-bind="bio"></p>
+          <ul class="tools" id="tools"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FAQ ===== -->
+    <section class="section section--alt" id="faq">
+      <div class="container">
+        <div class="section__head">
+          <p class="section__label">06 / FAQ</p>
+          <h2 class="section__title">よくある質問</h2>
+        </div>
+        <div class="faq" id="faqList"></div>
+      </div>
+    </section>
+
+    <!-- ===== Contact ===== -->
+    <section class="section contact" id="contact">
+      <div class="container">
+        <p class="section__label">07 / Contact</p>
+        <h2 class="contact__title">動画のこと、<br />まずは気軽にDMで。</h2>
+        <p class="contact__lead">ご相談・お見積りは無料です。下のテンプレートをコピーしてDMに貼り付けていただくと、スムーズにお見積りできます。</p>
+
+        <div class="contact__links" id="contactLinks"></div>
+
+        <div class="template">
+          <div class="template__head">
+            <span>DMテンプレート</span>
+            <button class="btn btn--small" id="copyBtn">コピーする</button>
+          </div>
+          <pre class="template__body" id="dmTemplate"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <span>&copy; <span id="year"></span> <span data-bind="name"></span></span>
+      <a href="#top">Back to top ↑</a>
+    </div>
+  </footer>
+
+  <!-- スマホ用 追従CTA -->
+  <a class="floating-cta" id="floatingCta" href="#contact">
+    <span class="rec-dot"></span>DMで相談する
+  </a>
+
+  <!-- 動画モーダル -->
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__panel">
+      <button class="modal__close" data-close aria-label="閉じる">×</button>
+      <div class="modal__player" id="modalPlayer"></div>
+      <div class="modal__body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
