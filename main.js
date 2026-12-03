@@ -30,6 +30,11 @@
   document.querySelectorAll("[data-bind]").forEach((el) => {
     el.textContent = S.profile[el.dataset.bind] || "";
   });
+  // キャッチコピーは1行ずつ順に表示するため、行ごとに分けて描画する
+  $(".hero__title").innerHTML = (S.profile.catchCopy || "")
+    .split("\n")
+    .map((line, i) => `<span class="hero__line"><span style="--i:${i}">${esc(line)}</span></span>`)
+    .join("");
   $("#year").textContent = new Date().getFullYear();
 
   $("#stats").innerHTML = (S.profile.stats || [])
@@ -50,14 +55,23 @@
     .map((w, i) => ({ ...w, _i: i }))
     .sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || a._i - b._i);
 
-  const thumbUrl = (w) =>
-    w.thumbnail || (w.youtubeId ? `https://i.ytimg.com/vi/${encodeURIComponent(w.youtubeId)}/hqdefault.jpg` : "");
+  // hi = true のときは高解像度サムネイル（大きく表示する場所用）
+  const thumbUrl = (w, hi = false) =>
+    w.thumbnail || (w.youtubeId ? `https://i.ytimg.com/vi/${encodeURIComponent(w.youtubeId)}/${hi ? "maxresdefault" : "hqdefault"}.jpg` : "");
+  // 高解像度サムネイルが無い動画（YouTubeは120px幅の代替画像を返す）は通常画質に切り替える
+  const useHiResFallback = (root) => {
+    root.querySelectorAll("img[data-fallback]").forEach((img) => {
+      const check = () => { if (img.naturalWidth && img.naturalWidth <= 120) img.src = img.dataset.fallback; };
+      img.complete ? check() : img.addEventListener("load", check, { once: true });
+      img.addEventListener("error", () => { img.src = img.dataset.fallback; }, { once: true });
+    });
+  };
 
-  const thumbInner = (w) => {
-    const url = thumbUrl(w);
+  const thumbInner = (w, hi = false) => {
+    const url = thumbUrl(w, hi);
     const hue = (w._i * 47 + 220) % 360;
     const img = url
-      ? `<img src="${esc(url)}" alt="" loading="lazy" />`
+      ? `<img src="${esc(url)}"${hi && url !== thumbUrl(w) ? ` data-fallback="${esc(thumbUrl(w))}"` : ""} alt="" loading="lazy" />`
       : `<div class="placeholder" style="--h:${hue}"><div><span>SAMPLE</span>${esc(S.categories[w.category] || "")}</div></div>`;
     if (w.aspect === "9:16") {
       // 背景にぼかし + 中央に縦型フレーム
@@ -95,6 +109,7 @@
   const renderWorks = () => {
     const list = currentFilter === "all" ? works : works.filter((w) => w.category === currentFilter);
     grid.innerHTML = list.map(workCard).join("");
+    useHiResFallback(grid);
     grid.querySelectorAll(".reveal").forEach((el) => el.classList.add("is-in"));
   };
 
@@ -113,6 +128,149 @@
 
   renderFilters();
   renderWorks();
+
+  /* ---------- ヒーローの代表作品カルーセル（横長のYouTube作品のみ / featured が先頭） ---------- */
+  const heroVisual = $("#heroVisual");
+  const heroWorks = works.filter((w) => w.aspect !== "9:16" && thumbUrl(w));
+  if (heroWorks.length) {
+    const n = heroWorks.length;
+    const multi = n > 1;
+    const pad = (i) => String(i).padStart(2, "0");
+    const catText = (w) => `${w.featured ? "★ PICK UP ・ " : ""}${S.categories[w.category] || w.category || ""}`;
+    const icon = {
+      prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+      next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+      pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>',
+      play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8 5l11 7-11 7z"/></svg>'
+    };
+
+    heroVisual.innerHTML = `
+      <div class="carousel__viewport">
+        ${heroWorks.map((w, i) => `
+          <button class="hero__media carousel__slide${i === 0 ? " is-active" : ""}" data-slide="${i}" data-index="${w._i}"
+            aria-label="${esc(w.title)}の動画を再生（${i + 1} / ${n}）"${i === 0 ? "" : ' tabindex="-1" aria-hidden="true"'}>
+            <img src="${esc(thumbUrl(w, true))}" data-fallback="${esc(thumbUrl(w))}" alt="" />
+            <span class="work__play" aria-hidden="true"></span>
+          </button>`).join("")}
+      </div>
+      <div class="carousel__captions" aria-live="off">
+        ${heroWorks.map((w, i) => `
+          <figcaption class="hero__caption carousel__caption${i === 0 ? " is-active" : ""}"${i === 0 ? "" : ' aria-hidden="true"'}>
+            <span class="work__cat">${esc(catText(w))}</span>
+            <span class="hero__caption-title">${esc(w.title)}</span>
+            <span class="work__client">${esc(w.client || "")}</span>
+          </figcaption>`).join("")}
+      </div>
+      ${multi ? `
+      <div class="carousel__controls">
+        <div class="carousel__dots">
+          ${heroWorks.map((w, i) => `<button class="carousel__dot" data-go="${i}" aria-label="${i + 1}作品目（${esc(w.title)}）を表示"${i === 0 ? ' aria-current="true"' : ""}></button>`).join("")}
+        </div>
+        <span class="carousel__count" aria-hidden="true"><span class="carousel__current">01</span> / ${pad(n)}</span>
+        <div class="carousel__buttons">
+          <button class="carousel__btn" data-toggle aria-label="自動切り替えを停止">${icon.pause}</button>
+          <button class="carousel__btn" data-prev aria-label="前の作品">${icon.prev}</button>
+          <button class="carousel__btn" data-next aria-label="次の作品">${icon.next}</button>
+        </div>
+      </div>` : ""}`;
+    heroVisual.hidden = false;
+    useHiResFallback(heroVisual);
+
+    if (multi) {
+      heroVisual.setAttribute("role", "region");
+      heroVisual.setAttribute("aria-roledescription", "カルーセル");
+      heroVisual.setAttribute("aria-label", "代表作品");
+    }
+
+    heroVisual.addEventListener("click", (e) => {
+      const slide = e.target.closest(".carousel__slide");
+      if (slide) openWork(S.works[Number(slide.dataset.index)]);
+    });
+
+    if (multi) {
+      const INTERVAL = 6000;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const slides = [...heroVisual.querySelectorAll(".carousel__slide")];
+      const captions = [...heroVisual.querySelectorAll(".carousel__caption")];
+      const dots = [...heroVisual.querySelectorAll(".carousel__dot")];
+      const captionsBox = $(".carousel__captions", heroVisual);
+      const current = $(".carousel__current", heroVisual);
+      const toggleBtn = $("[data-toggle]", heroVisual);
+      const modalEl = document.getElementById("modal");
+      let index = 0;
+      let timer = null;
+      // 停止理由：ユーザーの停止操作 / ホバー / キーボードフォーカス / 動画再生中（モーダル表示中）
+      let userPaused = reduceMotion.matches;   // 動きを減らす設定では自動切り替えを最初から止める
+      let hovering = false;
+      let focusing = false;
+
+      const show = (next, manual = false) => {
+        index = (next + n) % n;
+        slides.forEach((el, i) => {
+          const on = i === index;
+          el.classList.toggle("is-active", on);
+          on ? (el.removeAttribute("tabindex"), el.removeAttribute("aria-hidden")) : (el.setAttribute("tabindex", "-1"), el.setAttribute("aria-hidden", "true"));
+        });
+        captions.forEach((el, i) => {
+          el.classList.toggle("is-active", i === index);
+          i === index ? el.removeAttribute("aria-hidden") : el.setAttribute("aria-hidden", "true");
+        });
+        dots.forEach((el, i) => (i === index ? el.setAttribute("aria-current", "true") : el.removeAttribute("aria-current")));
+        current.textContent = pad(index + 1);
+        captionsBox.setAttribute("aria-live", manual ? "polite" : "off");   // 手動操作のときだけ読み上げる
+        if (manual) restart();
+      };
+
+      const shouldRun = () => !userPaused && !hovering && !focusing && modalEl.hidden && !document.hidden;
+      const stop = () => { clearInterval(timer); timer = null; };
+      const restart = () => { stop(); if (shouldRun()) timer = setInterval(() => show(index + 1), INTERVAL); };
+      const update = () => (shouldRun() ? !timer && restart() : stop());
+
+      const setUserPaused = (v) => {
+        userPaused = v;
+        toggleBtn.innerHTML = v ? icon.play : icon.pause;
+        toggleBtn.setAttribute("aria-label", v ? "自動切り替えを再開" : "自動切り替えを停止");
+        toggleBtn.classList.toggle("is-paused", v);
+        update();
+      };
+
+      heroVisual.addEventListener("click", (e) => {
+        if (e.target.closest("[data-prev]")) show(index - 1, true);
+        else if (e.target.closest("[data-next]")) show(index + 1, true);
+        else if (e.target.closest("[data-toggle]")) setUserPaused(!userPaused);
+        else if (e.target.closest("[data-go]")) show(Number(e.target.closest("[data-go]").dataset.go), true);
+      });
+
+      // キーボード：カルーセル内にフォーカスがあるとき ← → で切り替え
+      heroVisual.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") { e.preventDefault(); show(index - 1, true); }
+        if (e.key === "ArrowRight") { e.preventDefault(); show(index + 1, true); }
+      });
+
+      // ホバー・キーボードフォーカス中は停止
+      heroVisual.addEventListener("mouseenter", () => { hovering = true; update(); });
+      heroVisual.addEventListener("mouseleave", () => { hovering = false; update(); });
+      heroVisual.addEventListener("focusin", (e) => { focusing = e.target.matches(":focus-visible"); update(); });
+      heroVisual.addEventListener("focusout", (e) => { if (!heroVisual.contains(e.relatedTarget)) { focusing = false; update(); } });
+
+      // スワイプ（スマホ）
+      const viewport = $(".carousel__viewport", heroVisual);
+      let sx = 0, sy = 0, swiped = false;
+      viewport.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; swiped = false; }, { passive: true });
+      viewport.addEventListener("touchend", (e) => {
+        const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { swiped = true; show(index + (dx < 0 ? 1 : -1), true); }
+      }, { passive: true });
+      viewport.addEventListener("click", (e) => { if (swiped) { e.stopImmediatePropagation(); swiped = false; } }, true);
+
+      // 動画再生中（モーダル表示中）・タブ非表示中は停止
+      new MutationObserver(update).observe(modalEl, { attributes: true, attributeFilter: ["hidden"] });
+      document.addEventListener("visibilitychange", update);
+      reduceMotion.addEventListener?.("change", (e) => setUserPaused(e.matches));
+
+      setUserPaused(userPaused);
+    }
+  }
 
   /* ---------- モーダル ---------- */
   const modal = $("#modal");
@@ -221,15 +379,14 @@
     voiceSection.hidden = true;
   }
 
-  // 表示中のセクションだけで「01 / Works」の番号と背景の交互色を振り直す
+  // 表示中のセクションだけで「01 / Works」の番号を振り直す（背景色は styles.css でセクションごとに指定）
   document.querySelectorAll("main > section.section:not([hidden])").forEach((sec, i) => {
     const label = sec.querySelector(".section__label");
     if (label) label.textContent = label.textContent.replace(/^\d+/, String(i + 1).padStart(2, "0"));
-    if (!sec.classList.contains("contact")) sec.classList.toggle("section--alt", i % 2 === 1);
   });
 
   $("#flowList").innerHTML = (S.flow || [])
-    .map((f) => `<li class="reveal"><h3>${esc(f.title)}</h3><p>${esc(f.desc)}</p></li>`)
+    .map((f) => `<li><h3>${esc(f.title)}</h3><p>${esc(f.desc)}</p></li>`)
     .join("");
 
   $("#faqList").innerHTML = (S.faq || [])
@@ -316,4 +473,37 @@
   }, { rootMargin: "0px 0px -8% 0px" });
   document.querySelectorAll(".reveal:not(.is-in)").forEach((el) => io.observe(el));
   document.querySelectorAll(".section__head").forEach((el) => { el.classList.add("reveal"); io.observe(el); });
+
+  /* ---------- Flow：線が左→右に伸び、各ドットへの到達と同時に STEP を表示（初回のみ） ---------- */
+  const flowList = $("#flowList");
+  const flowItems = [...flowList.children];
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (flowItems.length && !reduce && "IntersectionObserver" in window) {
+    const LINE_DELAY = 100, LINE_DURATION = 1250, DOT_CENTER = 4.5;   // ドットは 9px の円
+    // 実際のドット位置から「線が届く時刻」を計算し、各 STEP の開始時刻にする
+    const measure = () => {
+      const vertical = getComputedStyle(flowList).gridTemplateColumns.trim().split(/\s+/).length === 1;
+      const last = flowItems[flowItems.length - 1];
+      // 横並び：線は全幅 / 縦並び：最後の STEP の上端まで（既存の罫線と同じ長さ）
+      const len = vertical ? last.offsetTop : flowList.clientWidth;
+      flowList.classList.toggle("is-v", vertical);
+      flowList.classList.toggle("is-h", !vertical);
+      flowList.style.setProperty("--flow-len", `${len}px`);
+      flowItems.forEach((li) => {
+        const pos = vertical ? li.offsetTop + 4 + DOT_CENTER : li.offsetLeft + DOT_CENTER;
+        const t = LINE_DELAY + LINE_DURATION * Math.min(Math.max(pos / len, 0), 1);
+        li.style.setProperty("--d", `${Math.round(t)}ms`);
+      });
+    };
+    flowList.classList.add("is-armed");
+    measure();
+    window.addEventListener("resize", measure);
+    const flowIo = new IntersectionObserver((entries) => {
+      if (!entries.some((en) => en.isIntersecting)) return;
+      measure();
+      flowList.classList.add("is-play");
+      flowIo.disconnect();
+    }, { threshold: 0.3, rootMargin: "0px 0px -8% 0px" });
+    flowIo.observe(flowList);
+  }
 })();
